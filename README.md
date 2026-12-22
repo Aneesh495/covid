@@ -25,13 +25,13 @@ flowchart LR
 - `FinishOnUtc` (datetime completion)
 - `Age`, `TimeInAnotherCountry`, `InterestInInternationalOrInterculturalLearning`, `Gender`
 
-Adjust `file_path` in `bevi_analysis.py` for your export path.
+Supply the workbook path when invoking the script. Missing or invalid completion timestamps are rejected before period grouping.
 
 ## Run
 
 ```bash
 pip install pandas numpy seaborn matplotlib scipy openpyxl
-python bevi_analysis.py
+python bevi_analysis.py "survey-export.xlsx"
 ```
 
 Artifacts in-repo: distribution and scatter PNGs keyed by COVID period and gender.
