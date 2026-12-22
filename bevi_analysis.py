@@ -1,3 +1,4 @@
+import argparse
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
@@ -5,12 +6,18 @@ import numpy as np
 from scipy.stats import linregress
 
 
-file_path = '/Users/aneeshkrishna/Downloads/Hiroshima Data Copy.xlsx'
+parser = argparse.ArgumentParser(description="Analyze COVID-period survey responses.")
+parser.add_argument("workbook", help="Path to the Excel survey export")
+args = parser.parse_args()
 
-df = pd.read_excel(file_path, engine='openpyxl')
+df = pd.read_excel(args.workbook, engine='openpyxl')
 
-# Convert FinishOnUtc to datetime if not already
-df['FinishOnUtc'] = pd.to_datetime(df['FinishOnUtc'])
+# Classify only valid UTC completion timestamps; missing values would
+# otherwise fall through covid_period() to the post-COVID group.
+df['FinishOnUtc'] = pd.to_datetime(df['FinishOnUtc'], errors='coerce', utc=True)
+invalid = int(df['FinishOnUtc'].isna().sum())
+if invalid:
+    parser.error(f"missing or invalid FinishOnUtc in {invalid} row(s)")
 
 # Function to label COVID period
 def covid_period(date):
