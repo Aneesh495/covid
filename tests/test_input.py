@@ -51,3 +51,27 @@ class InputTests(unittest.TestCase):
             result = self.run_analysis("--help", cwd=root)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("workbook", result.stdout)
+
+
+    def test_regression_requires_complete_variable_pairs(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "constant and incomplete.xlsx"
+            rows = []
+            for gender in (1, 2, 3):
+                for i in range(12):
+                    rows.append({"FinishOnUtc": "2019-12-31", "Gender": gender,
+                                 "Age": 20, "TimeInAnotherCountry": i if i < 9 else None,
+                                 "InterestInInternationalOrInterculturalLearning": i % 10 + 1})
+            # Another period has enough variable paired observations.
+            for gender in (1, 2, 3):
+                for i in range(12):
+                    rows.append({"FinishOnUtc": "2022-01-01", "Gender": gender,
+                                 "Age": 20+i, "TimeInAnotherCountry": i+1,
+                                 "InterestInInternationalOrInterculturalLearning": i % 10 + 1})
+            pd.DataFrame(rows).to_excel(path, index=False)
+            result = self.run_analysis(str(path), cwd=root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("constant variable", result.stdout)
+            self.assertIn("9 complete pairs; Not enough data", result.stdout)
+            self.assertIn("Pearson r =", result.stdout)
+            self.assertNotIn("Pearson r = nan", result.stdout)
