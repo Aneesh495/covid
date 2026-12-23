@@ -164,12 +164,18 @@ for x, y in analysis_pairs:
     for period in df['COVID_Period'].unique():
         for gender in df['Gender'].unique():
             subset = df[(df['COVID_Period'] == period) & (df['Gender'] == gender)]
-            if len(subset) >= 10:
-                r, p = np.corrcoef(subset[x], subset[y])[0, 1], None
-                slope, intercept, r_val, p_val, std_err = linregress(subset[x], subset[y])
-                desc = describe_corr(r_val)
-                print(f"- {period}, {gender_labels.get(gender, 'Unknown')}:")
-                print(f"  Pearson r = {r_val:.2f} ({desc}), slope = {slope:.2f}, p = {p_val:.4f}")
-            else:
-                print(f"- {period}, {gender_labels.get(gender, 'Unknown')}: Not enough data")
+            # The denominator is complete finite observation pairs, not
+            # the number of student records in the subgroup.
+            pairs = subset[[x, y]].replace([np.inf, -np.inf], np.nan).dropna()
+            label = f"- {period}, {gender_labels.get(gender, 'Unknown')}"
+            if len(pairs) < 10:
+                print(f"{label}: {len(pairs)} complete pairs; Not enough data")
+                continue
+            if pairs[x].nunique() < 2 or pairs[y].nunique() < 2:
+                print(f"{label}: {len(pairs)} complete pairs; constant variable, correlation undefined")
+                continue
+            slope, intercept, r_val, p_val, std_err = linregress(pairs[x], pairs[y])
+            desc = describe_corr(r_val)
+            print(f"{label}: {len(pairs)} complete pairs")
+            print(f"  Pearson r = {r_val:.2f} ({desc}), slope = {slope:.2f}, p = {p_val:.4f}")
 
