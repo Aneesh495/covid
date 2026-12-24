@@ -25,7 +25,7 @@ flowchart LR
 - `FinishOnUtc` (datetime completion)
 - `Age`, `TimeInAnotherCountry`, `InterestInInternationalOrInterculturalLearning`, `Gender`
 
-Supply the workbook path when invoking the script. Missing or invalid completion timestamps are rejected before period grouping.
+Supply the workbook path when invoking the script. Missing or invalid completion timestamps are rejected before period grouping. Gender-stratified plots and regression summaries use the observed nonmissing categories only; an absent category does not invalidate the workbook.
 
 ## Run
 
