@@ -75,3 +75,16 @@ class InputTests(unittest.TestCase):
             self.assertIn("9 complete pairs; Not enough data", result.stdout)
             self.assertIn("Pearson r =", result.stdout)
             self.assertNotIn("Pearson r = nan", result.stdout)
+
+    def test_workbook_with_one_observed_gender_has_valid_plots(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "one group.xlsx"
+            rows = [{"FinishOnUtc": "2019-12-31", "Gender": 2,
+                     "Age": 20+i, "TimeInAnotherCountry": i+1,
+                     "InterestInInternationalOrInterculturalLearning": i % 10 + 1}
+                    for i in range(12)]
+            pd.DataFrame(rows).to_excel(path, index=False)
+            result = self.run_analysis(str(path), cwd=root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Pre-COVID, Female: 12 complete pairs", result.stdout)
+            self.assertNotIn("Pre-COVID, Male:", result.stdout)

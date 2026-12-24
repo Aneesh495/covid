@@ -104,6 +104,13 @@ sns.set(style="whitegrid")
 # Define gender labels for legend
 gender_labels = {1.0: 'Male', 2.0: 'Female', 3.0: 'Other'}
 
+# Use the observed nonmissing strata, not a fixed-size list of markers.
+# Keep known labels consistent even when some categories are absent.
+gender_order = sorted(df['Gender'].dropna().unique(), key=str)
+gender_markers = {1.0: 'o', 2.0: 's', 3.0: 'D'}
+if not gender_order:
+    parser.error("no nonmissing Gender values for stratified analysis")
+
 # Set up variables to analyze
 plot_pairs = [
     ('Age', 'InterestInInternationalOrInterculturalLearning'),
@@ -121,14 +128,16 @@ for x, y in plot_pairs:
         palette='Set1',
         scatter_kws={'alpha':0.5},
         height=4, aspect=1,
-        markers=["o", "s", "D"]
+        hue_order=gender_order,
+        markers=[gender_markers.get(value, 'o') for value in gender_order],
+        legend=False
     )
     
     g.set_axis_labels(x, y)
     g.set_titles("{col_name}")
-    g.add_legend(title="Gender", label_order=[1.0, 2.0, 3.0])
-    for t in g._legend.texts:
-        t.set_text(gender_labels.get(float(t.get_text()), t.get_text()))
+    g.add_legend(title="Gender")
+    for text, value in zip(g._legend.texts, gender_order):
+        text.set_text(gender_labels.get(value, str(value)))
 
     plt.subplots_adjust(top=0.85)
     plt.suptitle(f"{y} vs {x} by COVID Period and Gender", fontsize=14)
@@ -162,7 +171,7 @@ def describe_corr(r):
 for x, y in analysis_pairs:
     print(f"\n### Relationship: {x} vs. {y}\n")
     for period in df['COVID_Period'].unique():
-        for gender in df['Gender'].unique():
+        for gender in gender_order:
             subset = df[(df['COVID_Period'] == period) & (df['Gender'] == gender)]
             # The denominator is complete finite observation pairs, not
             # the number of student records in the subgroup.
